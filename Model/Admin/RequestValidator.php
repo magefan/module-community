@@ -53,12 +53,12 @@ class RequestValidator
         }
 
         if ($request->isPost()) {
-            /* Magento alrady has form key validation on POST */
+            /* Magento already validates form key on POST */
             return true;
         }
-            
+
         if ($this->backendUrl->useSecretKey()) {
-            /* Magento alrady has validateion if secure key is enabled */
+            /* Magento already validates secret key if it is enabled */
             return true;
         }
 
