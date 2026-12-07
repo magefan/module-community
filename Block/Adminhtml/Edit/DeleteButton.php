@@ -20,6 +20,10 @@ class DeleteButton extends GenericButton implements ButtonProviderInterface
      */
     public function getButtonData()
     {
+        if (!$this->isButtonAllowed()) {
+            return [];
+        }
+
         $data = [];
         if ($this->getObjectId()) {
             $data = [

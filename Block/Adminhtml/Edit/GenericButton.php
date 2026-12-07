@@ -24,16 +24,29 @@ class GenericButton
     protected $authorization;
 
     /**
+     * ACL resource required to show the button, empty = always shown
+     *
+     * @var string
+     */
+    protected $aclResource;
+
+    /**
      * GenericButton constructor.
+     *
+     * Pass $aclResource in di.xml (virtualType) to hide the button from admins without the permission:
+     * <argument name="aclResource" xsi:type="string">Vendor_Module::entity_delete</argument>
      *
      * @param Context $context
      * @param AuthorizationInterface|null $authorization
+     * @param string $aclResource
      */
     public function __construct(
         Context $context,
-        $authorization = null
+        $authorization = null,
+        string $aclResource = ''
     ) {
         $this->context = $context;
+        $this->aclResource = $aclResource;
         $this->authorization = $authorization
             ?: \Magento\Framework\App\ObjectManager::getInstance()->get(
                 \Magento\Framework\AuthorizationInterface::class
@@ -63,5 +76,15 @@ class GenericButton
             $params['store'] = (int)$storeId;
         }
         return $this->context->getUrlBuilder()->getUrl($route, $params);
+    }
+
+    /**
+     * Current admin user may use the button (no ACL resource set = allowed)
+     *
+     * @return bool
+     */
+    public function isButtonAllowed(): bool
+    {
+        return !$this->aclResource || $this->authorization->isAllowed($this->aclResource);
     }
 }
