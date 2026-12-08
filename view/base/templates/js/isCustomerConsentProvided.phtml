@@ -23,8 +23,32 @@ if (!isset($escaper)) {
 ?>
 <?php $script = "
     window.MagefanJs = window.MagefanJs || {};
-    window.MagefanJs.isCustomerConsentProvided = function() {
-        if (MagefanJs.getCookie('mf_cookie_consent')) {
+    window.MagefanJs.isCustomerConsentProvided = function(cookiesToCheck) {
+        var mfConsent = MagefanJs.getCookie('mf_cookie_consent');
+        var mfCookiesToCheck = (cookiesToCheck && cookiesToCheck.length)
+            ? cookiesToCheck
+            : ['_fbp', '_fbc', '_ga', '__obref', '__oppref'];
+        if (mfConsent) {
+            if (mfConsent !== '1') {
+                return false;
+            }
+
+            var mfDisallowed = MagefanJs.getCookie('mf_cookie_groups_disallowed');
+            if (mfDisallowed) {
+                if (typeof mfCcConfig === 'undefined' || !mfCcConfig.cookieCodesForGroups) {
+                    return false;
+                }
+                var mfGroups = mfDisallowed.split(',');
+                for (var g = 0; g < mfGroups.length; g++) {
+                    var mfCodes = mfCcConfig.cookieCodesForGroups[mfGroups[g].trim()] || [];
+                    for (var c = 0; c < mfCodes.length; c++) {
+                        if (mfCookiesToCheck.indexOf(mfCodes[c]) !== -1) {
+                            return false;
+                        }
+                    }
+                }
+            }
+
             return true;
         };
         
@@ -37,11 +61,9 @@ if (!isset($escaper)) {
             var disallowedStr = MagefanJs.getCookie('amcookie_disallowed');
             var cookieArray = disallowedStr.split(',');
             
-            var cookiesToCheck = ['_fbp', '_fbc', '_ga'];
-            
             for (var i = 0; i < cookieArray.length; i++) {
                 var currentCookie = cookieArray[i].trim(); 
-                if (cookiesToCheck.indexOf(currentCookie) !== -1) {
+                if (mfCookiesToCheck.indexOf(currentCookie) !== -1) {
                      return false;
                 }
             }
