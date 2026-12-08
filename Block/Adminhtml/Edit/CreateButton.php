@@ -22,6 +22,10 @@ class CreateButton extends GenericButton implements ButtonProviderInterface
      */
     public function getButtonData()
     {
+        if (!$this->isButtonAllowed()) {
+            return [];
+        }
+
         return [
             'label' => __('Create'),
             'class' => 'save primary',

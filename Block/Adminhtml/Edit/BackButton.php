@@ -19,6 +19,10 @@ class BackButton extends GenericButton implements ButtonProviderInterface
      */
     public function getButtonData()
     {
+        if (!$this->isButtonAllowed()) {
+            return [];
+        }
+
         return [
             'label' => __('Back'),
             'on_click' => sprintf("location.href = '%s';", $this->getBackUrl()),

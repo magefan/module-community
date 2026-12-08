@@ -20,14 +20,19 @@ class DeleteButton extends GenericButton implements ButtonProviderInterface
      */
     public function getButtonData()
     {
+        if (!$this->isButtonAllowed()) {
+            return [];
+        }
+
         $data = [];
         if ($this->getObjectId()) {
             $data = [
                 'label' => __('Delete'),
                 'class' => 'delete',
+                /* Send POST request with form key, delete must not be done by GET */
                 'on_click' => 'deleteConfirm(\'' . __(
                     'Are you sure you want to do this?'
-                ) . '\', \'' . $this->getDeleteUrl() . '\')',
+                ) . '\', \'' . $this->getDeleteUrl() . '\', {"data": {}})',
                 'sort_order' => 20,
             ];
         }

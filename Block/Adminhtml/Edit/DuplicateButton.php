@@ -19,12 +19,18 @@ class DuplicateButton extends GenericButton implements ButtonProviderInterface
      */
     public function getButtonData()
     {
+        if (!$this->isButtonAllowed()) {
+            return [];
+        }
+
         $data = [];
         if ($this->getObjectId()) {
             $data = [
                 'label' => __('Duplicate'),
                 'class' => 'duplicate',
-                'on_click' => 'window.location=\'' . $this->getDuplicateUrl() . '\'',
+                /* Send POST request with form key, duplicate must not be done by GET */
+                'on_click' => 'require([\'mage/dataPost\'], function (dataPost) { dataPost().postData({action: \''
+                    . $this->getDuplicateUrl() . '\', data: {}}); });',
                 'sort_order' => 40,
             ];
         }

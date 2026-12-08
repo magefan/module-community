@@ -20,6 +20,10 @@ class SaveAndContinueButton extends GenericButton implements ButtonProviderInter
      */
     public function getButtonData()
     {
+        if (!$this->isButtonAllowed()) {
+            return [];
+        }
+
         return [
             'label' => __('Save and Continue Edit'),
             'class' => 'save',
