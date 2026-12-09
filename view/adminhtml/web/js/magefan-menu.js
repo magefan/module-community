@@ -129,6 +129,12 @@ var MagefanMenuManager = {
                 return;
             }
 
+            // Arrow for items that open a panel (external links open a new tab instead)
+            var titleLink = parent.querySelector('.mf-submenu-group-title');
+            if (titleLink && titleLink.target !== '_blank') {
+                titleLink.classList.add('mf-has-submenu');
+            }
+
             // Set background color
             submenu.style.backgroundColor = bgColor;
 
@@ -176,7 +182,7 @@ var MagefanMenuManager = {
             if (strongTitle) {
                 var link = document.createElement('a');
                 link.href = '#';
-                link.className = 'mf-submenu-group-title';
+                link.className = 'mf-submenu-group-title mf-has-submenu';
                 link.innerHTML = strongTitle.innerHTML;
                 strongTitle.replaceWith(link);
             }
@@ -405,25 +411,22 @@ var MagefanMenuManager = {
                 return getItemText(a).localeCompare(getItemText(b));
             });
 
-            if (baseItem) {
-                var titleEl = baseItem.querySelector('.submenu-group-title span') ||
-                    baseItem.querySelector('.mf-submenu-group-title span');
-                if (titleEl) {
-                    titleEl.textContent = 'General';
-                    titleEl.setAttribute('data-original-text', 'General');
-                }
-                baseItem.setAttribute('data-mf-group-base', '1');
-                groupItems.unshift(baseItem);
-            }
-
-            groupSections.push({name: group.name, items: groupItems});
+            groupSections.push({name: group.name, baseItem: baseItem, items: groupItems});
         });
 
         // Build group wrapper elements (do not append yet)
         var allSortable = [];
 
         groupSections.forEach(function(section) {
-            if (!section.items.length) return;
+            // Base module links go to the group panel directly: its pages first, Configuration and User Guides last
+            var baseLinks = section.baseItem ? self.getBaseLinks(section.baseItem) : [];
+            var isTailLink = self.isTailLink;
+
+            if (section.baseItem) {
+                section.baseItem.parentNode.removeChild(section.baseItem);
+            }
+
+            if (!baseLinks.length && !section.items.length) return;
 
             // Create group wrapper .level-1.parent
             var groupLi = document.createElement('li');
@@ -445,10 +448,20 @@ var MagefanMenuManager = {
             var groupUl = document.createElement('ul');
             groupUl.setAttribute('role', 'menu');
 
+            baseLinks.filter(function(link) {
+                return !isTailLink(link);
+            }).forEach(function(link) {
+                groupUl.appendChild(link);
+            });
+
             // Move module items inside group panel and mark them as level-2
             section.items.forEach(function(item) {
                 item.setAttribute('data-mf-level2', '1');
                 groupUl.appendChild(item);
+            });
+
+            baseLinks.filter(isTailLink).forEach(function(link) {
+                groupUl.appendChild(link);
             });
 
             groupSubmenu.appendChild(groupUl);
@@ -475,6 +488,24 @@ var MagefanMenuManager = {
         lastItems.forEach(function(item) {
             self.elements.submenuContainer.appendChild(item);
         });
+    },
+
+    /**
+     * Get page links (li.level-2) of the group base module
+     */
+    getBaseLinks: function(item) {
+        return Array.from(item.querySelectorAll('li.level-2')).filter(function(li) {
+            return !!li.querySelector('a');
+        });
+    },
+
+    /**
+     * Is a Configuration, User Guides or Upgrade Plan link: such links go last in the group panel
+     */
+    isTailLink: function(li) {
+        var href = li.querySelector('a').getAttribute('href') || '';
+        return href.indexOf('/system_config/edit/section/') !== -1 ||
+            /-(user-guides|upgrade-plan)$/.test(li.getAttribute('data-ui-id') || '');
     },
 
     /**
@@ -581,8 +612,7 @@ var MagefanMenuManager = {
             hints.push({item: item, parts: path.concat(title)});
         }
 
-        // The group's base module is titled "General", so leave it out of hint paths
-        var childPath = !path ? [] : (item.hasAttribute('data-mf-group-base') ? path : path.concat(title));
+        var childPath = !path ? [] : path.concat(title);
 
         this.getChildMenuItems(item).forEach(function(child) {
             // A matching item keeps all its children visible
