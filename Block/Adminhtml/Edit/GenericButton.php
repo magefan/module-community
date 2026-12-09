@@ -37,7 +37,7 @@ class GenericButton
      * <argument name="aclResource" xsi:type="string">Vendor_Module::entity_delete</argument>
      *
      * @param Context $context
-     * @param AuthorizationInterface|null $authorization
+     * @param \Magento\Framework\AuthorizationInterface|null $authorization
      * @param string $aclResource
      */
     public function __construct(
