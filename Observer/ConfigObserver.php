@@ -217,7 +217,10 @@ class ConfigObserver implements ObserverInterface
             }
 
             $bundleSection = $this->sectionFactory->create(['name' => $sectionName]);
-            if ($bundleSection->getModuleName() !== $bundleModule || $bundleSection->getKey() === $key) {
+            if (!$bundleSection->getModule()
+                || $bundleSection->getModuleName() !== $bundleModule
+                || $bundleSection->getKey() === $key
+            ) {
                 continue;
             }
 
