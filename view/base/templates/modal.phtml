@@ -1,0 +1,32 @@
+<?php
+/**
+ * Copyright © Magefan (support@magefan.com). All rights reserved.
+ * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
+ */
+?>
+<?php
+/**
+ * @var $block \Magefan\Community\Block\Modal
+ */
+?>
+<?php
+if (!isset($escaper)) {
+    /* Compatability fix for old Magento versions */
+    $escaper = $block;
+}
+?>
+<?= $block->getLayout()->createBlock(\Magefan\Community\Block\JsScript::class)
+    ->setMethod('modal')
+    ->setScriptAttributes($block->getScriptAttributes())
+    ->toHtml()
+?>
+<div id="<?= $escaper->escapeHtmlAttr($block->getModalId()) ?>" class="mf-modal-source<?= $block->getModalClass() ? ' ' . $escaper->escapeHtmlAttr($block->getModalClass()) : '' ?>"
+     data-mf-modal data-mf-modal-type="<?= $escaper->escapeHtmlAttr($block->getModalType()) ?>" data-mf-modal-title="<?= $escaper->escapeHtmlAttr($block->getTitle()) ?>" hidden>
+    <div class="mf-modal-content" data-mf-modal-content><?php if ($block->getContentHtml()) { ?><?= /* @noEscape */ $block->getContentHtml() ?><?php } else { ?><?= $escaper->escapeHtml($block->getContent()) ?><?php } ?></div>
+    <div class="mf-modal-actions" data-mf-modal-actions>
+        <?php foreach ($block->getButtons() as $button) { ?>
+            <button type="button" class="mf-modal-button<?= $button['primary'] ? ' mf-modal-button-primary' : '' ?>"
+                    data-mf-modal-action="<?= $escaper->escapeHtmlAttr($button['action']) ?>"<?= $button['primary'] ? ' data-mf-modal-primary="1"' : '' ?>><?= $escaper->escapeHtml($button['label']) ?></button>
+        <?php } ?>
+    </div>
+</div>
