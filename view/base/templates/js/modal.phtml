@@ -1,0 +1,275 @@
+<?php
+/**
+ * Copyright © Magefan (support@magefan.com). All rights reserved.
+ * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
+ */
+?>
+<?php
+/**
+ * @var $block \Magefan\Community\Block\JsScript
+ * @var $mfSecureRenderer \Magefan\Community\Api\SecureHtmlRendererInterface
+ */
+?>
+<?php
+if (!isset($escaper)) {
+    /* Compatability fix for old Magento versions */
+    $escaper = $block;
+}
+$closeText = $escaper->escapeJs(__('Close'));
+?>
+<?php $script = "
+    window.MagefanJs = window.MagefanJs || {};
+
+    /*
+     * Opens the modals rendered by the Magefan Community Modal block:
+     * Magento_Ui modal or own light dialog, as the block chose by the theme (data-mf-modal-type).
+     *
+     * MagefanJs.modal.open(modalId, {
+     *     title, content (plain text), contentHtml (HTML escaped by the caller),
+     *     onConfirm, onCancel, onClose, actions: {actionName: function},
+     *     opened: function (contentElement)
+     * });
+     * MagefanJs.modal.close(modalId);
+     *
+     * Button action confirm runs onConfirm, cancel and closing by X / Esc / overlay run onCancel,
+     * any other action runs actions[action]; onClose runs after each of them.
+     */
+    (function (mf) {
+        if (mf.modal) {
+            return;
+        }
+
+        var noop = function () {};
+        var states = {};
+        var closeText = '{$closeText}';
+
+
+        var getButtons = function (element) {
+            return [].map.call(element.querySelectorAll('[data-mf-modal-action]'), function (button) {
+                return {
+                    text: button.textContent,
+                    action: button.getAttribute('data-mf-modal-action'),
+                    primary: button.hasAttribute('data-mf-modal-primary')
+                };
+            });
+        };
+
+        var escapeHtml = function (text) {
+            var div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        };
+
+        var getTitle = function (element, options) {
+            return options.title !== undefined ? String(options.title) : element.getAttribute('data-mf-modal-title') || '';
+        };
+
+        var setContent = function (element, options) {
+            var content = element.querySelector('[data-mf-modal-content]');
+            if (content.mfDefaultHtml === undefined) {
+                content.mfDefaultHtml = content.innerHTML;
+            }
+            if (options.contentHtml !== undefined) {
+                content.innerHTML = String(options.contentHtml);
+            } else if (options.content !== undefined) {
+                content.textContent = String(options.content);
+            } else {
+                content.innerHTML = content.mfDefaultHtml;
+            }
+            return content;
+        };
+
+        var finish = function (state, action) {
+            if (state.finished) {
+                return;
+            }
+            state.finished = true;
+            var options = state.options;
+            var callback = null;
+            if (action === 'confirm') {
+                callback = options.onConfirm;
+            } else if (action === 'cancel' || action === 'dismiss') {
+                callback = options.onCancel;
+            } else if (options.actions && options.actions[action]) {
+                callback = options.actions[action];
+            }
+            (callback || noop)();
+            (options.onClose || noop)();
+        };
+
+        /* Luma, Blank: Magento_Ui popup modal, the buttons of the block become its footer buttons */
+        var openMagento = function (element, state) {
+            addStyles();
+            window.require(['jquery', 'Magento_Ui/js/modal/modal'], function ($) {
+                var \$element = $(element);
+                if (!element.mfMagentoModal) {
+                    element.mfMagentoModal = true;
+                    element.querySelector('[data-mf-modal-actions]').hidden = true;
+                    element.hidden = false;
+                    \$element.modal({
+                        type: 'popup',
+                        /* Magento renders the title element only when the title is set on init; its template does not escape it */
+                        title: escapeHtml(getTitle(element, state.options)),
+                        modalClass: ('confirm mf-modal-magento ' + element.className.replace('mf-modal-source', '')).trim(),
+                        buttons: getButtons(element).map(function (button) {
+                            return {
+                                text: button.text,
+                                'class': button.primary ? 'action-primary action-accept' : 'action-secondary action-dismiss',
+                                click: function () {
+                                    states[element.id].action = button.action;
+                                    this.closeModal();
+                                }
+                            };
+                        }),
+                        opened: function () {
+                            var current = states[element.id];
+                            (current.options.opened || noop)(current.content);
+                        },
+                        closed: function () {
+                            var current = states[element.id];
+                            finish(current, current.action || 'dismiss');
+                        }
+                    });
+                }
+                \$element.modal('setTitle', getTitle(element, state.options));
+                \$element.modal('openModal');
+            });
+        };
+
+        /* Styles of the own dialog (Hyva, Breeze) and centering of Magento modals; themes can override .mf-modal* */
+        var addStyles = function () {
+            if (document.getElementById('mf-modal-styles')) {
+                return;
+            }
+            var style = document.createElement('style');
+            style.id = 'mf-modal-styles';
+            style.textContent =
+                '.mf-modal{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5)}' +
+                '.mf-modal[hidden]{display:none}' +
+                '.mf-modal-dialog{position:relative;box-sizing:border-box;width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:24px;border-radius:8px;background:#fff;color:#333;font-size:16px;line-height:1.5;box-shadow:0 10px 40px rgba(0,0,0,.3)}' +
+                '.mf-modal-close{position:absolute;top:8px;right:8px;width:32px;height:32px;padding:0;border:0;background:none;color:#666;font-size:24px;line-height:32px;cursor:pointer}' +
+                '.mf-modal-title{margin:0 32px 12px 0;font-size:20px;font-weight:600;line-height:1.3}' +
+                '.mf-modal-title:empty{display:none}' +
+                '.mf-modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:20px}' +
+                /* Magento modals show the buttons in their footer: the source buttons stay hidden */
+                '.mf-modal-actions[hidden]{display:none}' +
+                '.mf-modal-button{padding:8px 16px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#333;font-size:15px;cursor:pointer}' +
+                '.mf-modal-button-primary{border-color:#1979c3;background:#1979c3;color:#fff}' +
+                /* Magento modals open near the top: center them, long content still scrolls */
+                '.modal-popup.mf-modal-magento._show{display:flex;flex-direction:column}' +
+                '.modal-popup.mf-modal-magento .modal-inner-wrap{position:relative;margin:auto}';
+            document.head.appendChild(style);
+        };
+
+        var closeOwn = function (element, action) {
+            var state = states[element.id];
+            var overlay = element.mfOverlay;
+            if (!state || overlay.hidden) {
+                return;
+            }
+            overlay.hidden = true;
+            document.removeEventListener('keydown', state.onKeydown);
+            if (state.lastFocus && state.lastFocus.focus) {
+                state.lastFocus.focus();
+            }
+            finish(state, action);
+        };
+
+        var openOwn = function (element, state) {
+            addStyles();
+            if (!element.mfOverlay) {
+                var overlay = document.createElement('div');
+                overlay.className = 'mf-modal';
+                overlay.hidden = true;
+                var dialog = document.createElement('div');
+                dialog.className = 'mf-modal-dialog';
+                dialog.setAttribute('role', 'dialog');
+                dialog.setAttribute('aria-modal', 'true');
+                var closeButton = document.createElement('button');
+                closeButton.type = 'button';
+                closeButton.className = 'mf-modal-close';
+                closeButton.setAttribute('aria-label', closeText);
+                closeButton.innerHTML = '&times;';
+                var title = document.createElement('div');
+                title.className = 'mf-modal-title';
+                title.id = element.id + '-title';
+                dialog.setAttribute('aria-labelledby', title.id);
+                dialog.appendChild(closeButton);
+                dialog.appendChild(title);
+                dialog.appendChild(element);
+                overlay.appendChild(dialog);
+                element.hidden = false;
+                element.mfOverlay = overlay;
+                element.mfTitle = title;
+
+                closeButton.addEventListener('click', function () {
+                    closeOwn(element, 'dismiss');
+                });
+                overlay.addEventListener('click', function (e) {
+                    if (e.target === overlay) {
+                        closeOwn(element, 'dismiss');
+                    }
+                });
+                element.addEventListener('click', function (e) {
+                    var button = e.target.closest('[data-mf-modal-action]');
+                    if (button) {
+                        closeOwn(element, button.getAttribute('data-mf-modal-action'));
+                    }
+                });
+                document.body.appendChild(overlay);
+            }
+            element.mfTitle.textContent = getTitle(element, state.options);
+            state.onKeydown = function (e) {
+                if (e.key === 'Escape') {
+                    closeOwn(element, 'dismiss');
+                }
+            };
+            document.addEventListener('keydown', state.onKeydown);
+            element.mfOverlay.hidden = false;
+            var primary = element.querySelector('[data-mf-modal-primary]') || element.querySelector('[data-mf-modal-action]');
+            if (primary) {
+                primary.focus();
+            }
+            (state.options.opened || noop)(state.content);
+        };
+
+        mf.modal = {
+            open: function (modalId, options) {
+                var element = typeof modalId === 'string' ? document.getElementById(modalId) : modalId;
+                if (!element) {
+                    return false;
+                }
+                var state = {
+                    options: options || {},
+                    finished: false,
+                    action: null,
+                    lastFocus: document.activeElement
+                };
+                states[element.id] = state;
+                state.content = setContent(element, state.options);
+                /* The block sets the type by the theme: magento (Luma, Blank) or own (Hyva, Breeze) */
+                if (element.getAttribute('data-mf-modal-type') === 'magento') {
+                    openMagento(element, state);
+                } else {
+                    openOwn(element, state);
+                }
+                return true;
+            },
+
+            close: function (modalId) {
+                var element = typeof modalId === 'string' ? document.getElementById(modalId) : modalId;
+                if (!element) {
+                    return;
+                }
+                if (element.mfOverlay) {
+                    closeOwn(element, 'dismiss');
+                } else if (element.mfMagentoModal) {
+                    window.require(['jquery'], function ($) {
+                        $(element).modal('closeModal');
+                    });
+                }
+            }
+        };
+    })(window.MagefanJs);
+"; ?>
+<?= /* @noEscape */ $mfSecureRenderer->renderTag('script', $block->getScriptAttributes() ?: [], $script, false) ?>
