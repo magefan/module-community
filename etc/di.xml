@@ -18,6 +18,7 @@
     <preference for="Magefan\Community\Api\BreezeThemeDetectionInterface" type="Magefan\Community\Model\BreezeThemeDetection"/>
     <preference for="Magefan\Community\Api\SecureHtmlRendererInterface" type="Magefan\Community\Model\View\Helper\SecureHtmlRenderer"/>
     <preference for="Magefan\Community\Api\GetClassesInterface" type="Magefan\Community\Model\GetClasses"/>
+    <preference for="Magefan\Community\Api\RegisterHyvaModulesInterface" type="Magefan\Community\Model\RegisterHyvaModules"/>
     <type name="Magento\Framework\View\TemplateEngine\Php">
         <plugin name="Magefan_Community_Plugin_Magento_Framework_View_TemplateEngine_Php" type="Magefan\Community\Plugin\Magento\Framework\View\TemplateEngine\Php" sortOrder="10" disabled="false"/>
     </type>
