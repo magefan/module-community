@@ -53,16 +53,12 @@ class SecureHtmlRenderer implements SecureHtmlRendererInterface
     ) {
         $version = $this->productMetadata->getVersion();
         if (version_compare($version, '2.4.0', ">")) {
-            $html = $this->objectManager->get(\Magento\Framework\View\Helper\SecureHtmlRenderer::class)->renderTag(
+            return $this->objectManager->get(\Magento\Framework\View\Helper\SecureHtmlRenderer::class)->renderTag(
                 $tagName,
                 $attributes,
                 $content,
                 $textContent
             );
-            if ($tagName === 'script' && (string)$content !== '' && empty($attributes['src'])) {
-                $this->addScriptHash($html, $attributes);
-            }
-            return $html;
         } else {
             $attrs = [];
             if ($attributes) {
@@ -71,52 +67,6 @@ class SecureHtmlRenderer implements SecureHtmlRendererInterface
                 }
             }
             return '<' . $tagName . ' ' . implode(' ', $attrs) . '>' . $content . '</' . $tagName . '>';
-        }
-    }
-
-    /**
-     * Allow an inline script by the hash of its content
-     *
-     * @param string $html
-     * @param array $attributes
-     * @return void
-     */
-    private function addScriptHash(string $html, array $attributes): void
-    {
-        $type = strtolower((string)($attributes['type'] ?? ''));
-        if (!in_array($type, ['', 'text/javascript', 'application/javascript', 'module'], true)
-            || !class_exists(\Magento\Csp\Model\Collector\DynamicCollector::class)
-        ) {
-            return;
-        }
-
-        $start = strpos($html, '>');
-        $end = strrpos($html, '</script>');
-        if ($start === false || $end === false || $end <= $start) {
-            return;
-        }
-
-        $scriptContent = substr($html, $start + 1, $end - $start - 1);
-        if ($scriptContent === '') {
-            return;
-        }
-
-        try {
-            $this->objectManager->get(\Magento\Csp\Model\Collector\DynamicCollector::class)->add(
-                new \Magento\Csp\Model\Policy\FetchPolicy(
-                    'script-src',
-                    false,
-                    [],
-                    [],
-                    false,
-                    false,
-                    false,
-                    [],
-                    [base64_encode(hash('sha256', $scriptContent, true)) => 'sha256']
-                )
-            );
-        } catch (\Exception $e) {
-            return;
         }
     }
 }
