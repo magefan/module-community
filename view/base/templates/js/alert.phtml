@@ -69,7 +69,7 @@
     <div x-show="open" style="display: none"
          class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/50"
          @click.self="close()">
-        <div :class="'mf-alert w-full max-w-md p-6 bg-white rounded-lg shadow-lg ' + modalClass"
+        <div :class="'mf-alert w-full max-w-xl p-6 bg-white rounded-lg shadow-lg ' + modalClass"
              role="alertdialog" aria-modal="true">
             <p class="mb-4 text-lg font-semibold" x-show="title" x-text="title"></p>
             <p class="mb-4" x-show="content" x-text="content"></p>
