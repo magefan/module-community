@@ -1,0 +1,96 @@
+<?php
+/**
+ * Copyright © Magefan (support@magefan.com). All rights reserved.
+ * Please visit Magefan.com for license details (https://magefan.com/end-user-license-agreement).
+ */
+?>
+<?php
+/**
+ * Alert popup: Magento_Ui/js/modal/alert on Luma-based themes, Alpine.js popup on Hyva.
+ *
+ * Usage:
+ * window.MagefanJs.alert({
+ *     title: 'Title',
+ *     content: 'Optional text',
+ *     modalClass: 'my-popup',
+ *     buttons: [{text: 'OK', class: 'action-primary', click: function (event) { this.closeModal(event); }}]
+ * });
+ *
+ * @var $block \Magefan\Community\Block\JsScript
+ * @var $mfSecureRenderer \Magefan\Community\Api\SecureHtmlRendererInterface
+ * @var $mfHyvaThemeDetection \Magefan\Community\Api\HyvaThemeDetectionInterface
+ */
+?>
+<?php if (isset($mfHyvaThemeDetection) && $mfHyvaThemeDetection->execute()) { ?>
+<?php $script = "
+    window.MagefanJs = window.MagefanJs || {};
+
+    window.MagefanJs.alert = function (options) {
+        window.dispatchEvent(new CustomEvent('mf-alert', {detail: options || {}}));
+    };
+
+    function mfAlertPopup() {
+        return {
+            open: false,
+            title: '',
+            content: '',
+            modalClass: '',
+            buttons: [],
+            show: function (event) {
+                var options = event.detail || {};
+                this.title = options.title || '';
+                this.content = options.content || '';
+                this.modalClass = options.modalClass || '';
+                this.buttons = (options.buttons && options.buttons.length)
+                    ? options.buttons
+                    : [{text: 'OK', 'class': 'action-primary'}];
+                this.open = true;
+            },
+            close: function () {
+                this.open = false;
+            },
+            buttonClass: function (button) {
+                var cssClass = button['class'] || '';
+                return 'btn ' + (cssClass.indexOf('primary') !== -1 ? 'btn-primary ' : '') + cssClass;
+            },
+            buttonClick: function (button, event) {
+                var self = this;
+                if (typeof button.click === 'function') {
+                    button.click.call({closeModal: function () { self.close(); }}, event);
+                } else {
+                    self.close();
+                }
+            }
+        };
+    }
+"; ?>
+<?= /* @noEscape */ $mfSecureRenderer->renderTag('script', $block->getScriptAttributes() ?: [], $script, false) ?>
+<div x-data="mfAlertPopup()" @mf-alert.window="show($event)" @keydown.escape.window="close()">
+    <div x-show="open" style="display: none"
+         class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/50"
+         @click.self="close()">
+        <div :class="'mf-alert w-full max-w-xl p-6 bg-white rounded-lg shadow-lg ' + modalClass"
+             role="alertdialog" aria-modal="true">
+            <p class="mb-4 text-lg font-semibold" x-show="title" x-text="title"></p>
+            <p class="mb-4" x-show="content" x-text="content"></p>
+            <div class="flex flex-wrap justify-end gap-2">
+                <template x-for="(button, index) in buttons" :key="index">
+                    <button type="button" :class="buttonClass(button)" x-text="button.text"
+                            @click="buttonClick(button, $event)"></button>
+                </template>
+            </div>
+        </div>
+    </div>
+</div>
+<?php } else { ?>
+<?php $script = "
+    window.MagefanJs = window.MagefanJs || {};
+
+    window.MagefanJs.alert = function (options) {
+        require(['Magento_Ui/js/modal/alert'], function (alert) {
+            alert(options || {});
+        });
+    };
+"; ?>
+<?= /* @noEscape */ $mfSecureRenderer->renderTag('script', $block->getScriptAttributes() ?: [], $script, false) ?>
+<?php } ?>
